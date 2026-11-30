@@ -72,6 +72,6 @@ def get_export_metric_for_model(token: str, workspace_url: str, model_name: str)
 - Model Configuration Changes: Alternations in the model configuration - initiate a retraining job
 - Monitoring and Alerts: detect data/model drift -> send to Databricks SQL dashboards for status display and sent alerts
 
-![ML Drift 1](../assets/ml_drift_1.png)
-![ML Drift 2](../assets/ml_drift_2.png)
-![ML Drift 3](../assets/ml_drift_3.png)
+![ML Drift 1](../../assets/ml_drift_1.png)
+![ML Drift 2](../../assets/ml_drift_2.png)
+![ML Drift 3](../../assets/ml_drift_3.png)
