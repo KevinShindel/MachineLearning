@@ -144,3 +144,12 @@ train_ids, test_ids = df.select("customer_id").distinct().randomSplit([0.8, 0.2]
 train_df = df.join(train_ids, "customer_id")
 test_df = df.join(test_ids, "customer_id")
 ```
+
+## Feature Engineering ( aka Feature Store in Unity Catalog )
+
+Feature Engineering in Unity Catalog provides an end-to-end platform for defining, storing, and serving features.
+
+It has two core capabilities — Featurization and Feature Tables — and supports three downstream workflows:
+- training dataset creation
+- batch scoring,
+- online serving.

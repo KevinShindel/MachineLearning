@@ -25,3 +25,12 @@ display(missing_counts)
 # The "count" row of summary() is the number of non-null values per column
 display(telco_df.summary("count"))
 ```
+
+## Warning: After data was imputed need add appropriate flag ( example: Mark Imputed Values: 0/1 ) to avoid data leakage in future analysis.
+
+| ID	| Name | 	Age | 	Age_was_missing |
+| --- | --- | --- | --- |
+| 1	| Alice |	25.0 | 0 |
+| 2	| Bob |	30.0 | 0 |
+| **3**	| **Charlie** |	**28.0**	 | **1** |
+| 4	| David |	28.0 | 0 |
