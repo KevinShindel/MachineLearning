@@ -1,11 +1,39 @@
 
 # Step 1. Load data from Feature Table
 
+
+## Case 1: Using standard Spark DataFrame API
 ```python
 training_df = (spark.read
                 .format('delta')
                 .table('wine_quality_features')
                 .toPandas())
+```
+
+## Case 2: Using Feature Store API
+```python
+from databricks.feature_store import FeatureStoreClient
+
+fs = FeatureStoreClient()
+training_df = fs.read_table('wine_quality_features').toPandas()
+```
+
+## Case 3: Using mlflow data 
+```python
+import mlflow
+
+training_df = mlflow.data.from_feature_table(
+    name='wine_quality_features',
+    version=1
+).to_pandas()
+
+# Or using delta table path
+training_df = mlflow.data.load_delta(
+    table_name='wine_quality_features',
+    name='my_feature_table',
+).toPandas()
+
+training_df = training_df.drop(columns=['wine_id'], axis=1)
 ```
 
 # Step 2. Split Train/Test

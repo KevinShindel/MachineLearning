@@ -156,3 +156,160 @@ plt.title('Cluster Visualization with Convex Hulls')
 plt.legend()
 plt.show()
 ```
+
+
+# Decision Tree Classifier Example Loging
+
+```python
+# import required libraries
+import math
+import mlflow
+import pandas as pd
+from mlflow.models.signature import infer_signature
+
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+# set path to the experiment
+mlflow.set_experiment("/Users/<your_user_name>/HPO_with_MlFlow")
+
+# turn off autologging for sklearn
+mlflow.sklearn.autolog(disable=True)
+# sety up model name
+model_name = 'schema_name.catalog_name.diabetes_prediction_model'
+
+# set up hyperparams
+params = {
+    'max_depth': 5,
+    'min_samples_split': 2,
+    'min_samples_leaf': 1
+}
+
+# load dataset
+feature_dataset = mlflow.data.load_delta(
+    table_name='schema_name.catalog_name.wines'
+    name='wine_data'
+).toPandas()
+
+feature_dataset = feature_dataset.drop(columns=['id'])
+target_col = 'quality'
+
+# split dataset into train and test
+X = feature_dataset.drop(columns=[target_col])
+y = feature_dataset[target_col]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# start a new MLflow run
+with mlflow.start_run(run_name="DecisionTreeClassifier") as run:
+
+    # log dataset
+    mlflow.log_input(dataset=feature_dataset, context='source', name='wine_data')
+    mlflow.log_input(mlflow.data.from_pandas(X_train), context='train', name='X_train', source=feature_dataset.source)
+    mlflow.log_input(mlflow.data.from_pandas(X_test), context='test', name='X_test', source=feature_dataset.source)
+    
+    # log hyperparams
+    mlflow.log_params(params)
+    
+    # fit model with hyperparameter tuning
+    dtc = DecisionTreeClassifier(random_state=42, **params)
+    dtc_mdl = dtc.fit(X_train, y_train)
+    
+    # log model
+    signature = infer_signature(X_train, dtc_mdl.predict(X_train))
+    mlflow.sklearn.log_model(
+        sk_model=dtc_mdl,
+        artifact_path='model-artifacts',
+        registered_model_name=model_name,
+        signature=signature
+    )
+    
+    # evaluate on training dataset 
+    y_train_pred = dtc_mdl.predict(X_train)
+    mlflow.log_metric("train_accuracy", accuracy_score(y_train, y_train_pred))
+    mlflow.log_metric("train_precision", precision_score(y_train, y_train_pred))
+    mlflow.log_metric("train_recall", recall_score(y_train, y_train_pred))
+    mlflow.log_metric("train_f1", f1_score(y_train, y_train_pred))
+    
+    # evaluate on test dataset
+    y_test_pred = dtc_mdl.predict(X_test)
+    mlflow.log_metric("test_accuracy", accuracy_score(y_test, y_test_pred))
+    mlflow.log_metric("test_precision", precision_score(y_test, y_test_pred))
+    mlflow.log_metric("test_recall", recall_score(y_test, y_test_pred))
+    mlflow.log_metric("test_f1", f1_score(y_test, y_test_pred))
+    
+```
+
+## Log Model Artifacts
+
+```python
+from mlflow.client import MlflowClient
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+client = MlflowClient()
+
+# log confusion matrix as an artifact
+cm = confusion_matrix(y_test, y_test_pred, labels=[0, 1])
+fig, ax = plt.subplots(figsize=(8, 6))
+
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=[0, 1]) 
+disp.plot(cmap=plt.cm.Blues, ax=ax)
+plt.title("Confusion Matrix")
+
+# log confusion matrix as an artifact
+client.log_figure(run.info.run_id, fig, "confusion_matrix.png")
+
+plt.show()
+```
+
+## Log Feature Importance
+
+```python
+import matplotlib.pyplot as plt
+
+# log feature importance as an artifact
+fig, ax = plt.subplots(figsize=(8, 6))
+y_pos = range(len(X.columns))
+ax.bar(y_pos, dtc_mdl.feature_importances_, align='center', alpha=0.5)
+ax.set_xticks(y_pos)
+ax.set_xticklabels(X.columns, rotation=45)
+ax.set_ylabel("Importance")
+ax.set_title("Feature Importance")
+
+client.log_figure(run.info.run_id, figure=fig, artifact_file="feature_importance.png")
+plt.show()
+```
+
+## Log Tree Structure
+
+```python
+from sklearn.tree import plot_tree, export_text
+
+text_repr = export_text(dtc_mdl, feature_names=X.columns)
+print(text_repr)
+
+tree_struct_file_name = "tree_structure.txt"
+with open(tree_struct_file_name, "w") as f:
+    f.write(text_repr)
+    
+# log it to mlflow
+client.log_artifact(run.info.run_id, tree_struct_file_name, artifact_path="tree_structure")
+
+# Create Log Tree Visualization
+fig, ax = plt.subplots(figsize=(12, 8))
+
+plot_tree(
+    dtc_mdl,
+    feature_names=X.columns,
+    class_names=[str(i) for i in dtc_mdl.classes_],
+    filled=True,
+    rounded=True,
+    fontsize=10,
+    ax=ax
+)
+ax.set_title("Decision Tree Structure")
+# log it to mlflow
+client.log_figure(run.info.run_id, figure=fig, artifact_file="tree_structure.png")
+plt.show()
+```
